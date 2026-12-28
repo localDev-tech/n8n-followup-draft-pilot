@@ -103,6 +103,8 @@ class Store:
             existing = db.execute("SELECT slot,status FROM outbox WHERE event_id=?", (key,)).fetchone()
             if existing:
                 return {"id": key, **dict(existing)}
+            if event["status"] == "cancelled":
+                raise ValueError("Cancelled events cannot be approved")
             if not event["consent"] or not event["qualified"]:
                 raise ValueError("Consent and qualification required")
             slot = db.execute("SELECT at FROM slots WHERE event_id IS NULL AND at>? ORDER BY at LIMIT 1",
@@ -114,6 +116,23 @@ class Store:
             db.execute("UPDATE events SET status='approved' WHERE id=?", (key,))
             return {"id": key, "slot": slot["at"], "status": "pending"}
 
+    def cancel(self, key, reason):
+        if not isinstance(key, str) or not key.strip() or len(key) > 128:
+            raise ValueError("A valid event id is required")
+        if reason not in ("reply", "opt_out"):
+            raise ValueError("Cancellation reason must be reply or opt_out")
+        with self.transaction() as db:
+            event = db.execute("SELECT status FROM events WHERE id=?", (key,)).fetchone()
+            if not event:
+                raise ValueError("Unknown event")
+            item = db.execute("SELECT status FROM outbox WHERE event_id=?", (key,)).fetchone()
+            if item and item["status"] == "delivered":
+                return {"id": key, "status": "already_delivered"}
+            db.execute("UPDATE events SET status='cancelled' WHERE id=?", (key,))
+            db.execute("UPDATE outbox SET status='cancelled' WHERE event_id=?", (key,))
+            db.execute("UPDATE slots SET event_id=NULL WHERE event_id=?", (key,))
+            return {"id": key, "status": "cancelled", "reason": reason}
+
     def simulate_delivery(self, key, fail=False):
         if not isinstance(key, str) or not key.strip() or len(key) > 128:
             raise ValueError("A valid event id is required")
@@ -121,6 +140,8 @@ class Store:
             item = db.execute("SELECT * FROM outbox WHERE event_id=?", (key,)).fetchone()
             if not item:
                 raise ValueError("Approval required")
+            if item["status"] == "cancelled":
+                return {"id": key, "status": "cancelled", "attempts": item["attempts"]}
             if item["status"] == "delivered":
                 return {"id": key, "status": "delivered", "attempts": item["attempts"]}
             attempts = item["attempts"] + 1
@@ -170,6 +191,8 @@ def make_server(store, port, token, approval_token):
                     result = {"events": store.review_queue()}
                 elif self.path == "/simulate-delivery":
                     result = store.simulate_delivery(data.get("id"), data.get("fail") is True)
+                elif self.path == "/cancel":
+                    result = store.cancel(data.get("id"), data.get("reason"))
                 else:
                     return self.respond(404, {"error": "Unknown route"})
                 self.respond(200, result)

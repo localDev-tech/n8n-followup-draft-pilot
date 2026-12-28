@@ -77,6 +77,41 @@ class PilotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.simulate_delivery("unknown")
 
+    def test_cancel_prevents_delivery_and_releases_slot(self):
+        self.store.ingest(event("a"))
+        self.store.ingest(event("b"))
+        slot = self.store.add_slot(future())["slot"]
+        self.store.approve("a")
+        self.assertEqual(self.store.cancel("a", "opt_out")["status"], "cancelled")
+        self.assertEqual(self.store.simulate_delivery("a")["status"], "cancelled")
+        self.assertEqual(self.store.approve("a")["status"], "cancelled")
+        self.assertEqual(self.store.approve("b")["slot"], slot)
+        self.assertEqual(self.store.cancel("a", "opt_out")["status"], "cancelled")
+        self.assertEqual(self.store.approve("b")["slot"], slot)
+
+    def test_cancel_before_approval_and_after_delivery(self):
+        self.store.ingest(event("a"))
+        self.store.cancel("a", "reply")
+        with self.assertRaisesRegex(ValueError, "Cancelled"):
+            self.store.approve("a")
+        self.store.ingest(event("b"))
+        self.store.add_slot(future())
+        self.store.approve("b")
+        self.store.simulate_delivery("b")
+        self.assertEqual(self.store.cancel("b", "opt_out")["status"], "already_delivered")
+        with self.assertRaises(ValueError):
+            self.store.cancel("b", "unknown")
+
+    def test_cancel_delivery_race_has_one_terminal_outcome(self):
+        self.store.ingest(event())
+        self.store.add_slot(future())
+        self.store.approve("call-1")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            cancel = pool.submit(self.store.cancel, "call-1", "reply")
+            delivery = pool.submit(self.store.simulate_delivery, "call-1")
+            c, d = cancel.result()["status"], delivery.result()["status"]
+        self.assertIn((c, d), (("cancelled", "cancelled"), ("already_delivered", "delivered")))
+
     def test_http_role_separation(self):
         service, reviewer = secrets.token_urlsafe(), secrets.token_urlsafe()
         server = make_server(self.store, 0, service, reviewer)
@@ -96,6 +131,8 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(error.exception.code, 401)
             self.assertEqual(len(post("/review", {}, reviewer)["events"]), 1)
             self.assertEqual(post("/approve", {"id": "call-1"}, reviewer)["status"], "pending")
+            self.assertEqual(post("/cancel", {"id": "call-1", "reason": "reply"}, service)["status"], "cancelled")
+            self.assertEqual(post("/simulate-delivery", {"id": "call-1"}, service)["status"], "cancelled")
         finally:
             server.shutdown()
             server.server_close()

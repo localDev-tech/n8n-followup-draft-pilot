@@ -34,8 +34,11 @@ All routes accept JSON via POST with an Authorization Bearer header.
 | /review | reviewer | `{}` |
 | /approve | reviewer | `{"id":"call-1"}` |
 | /simulate-delivery | service | `{"id":"call-1","fail":true}` |
+| /cancel | service | `{"id":"call-1","reason":"opt_out"}` |
 
 After a simulated failure, repeat /simulate-delivery without fail to simulate success. Repeating a successful delivery returns the existing result. Approval requires consent, qualification and a free future slot. A repeated event ID with changed source, consent or qualification is rejected.
+
+The service can cancel an event on a reply or opt-out before simulated delivery. Cancellation releases its local slot and prevents subsequent delivery. If delivery has already completed, cancellation reports that outcome. The transaction serializes cancellation and simulated delivery. This is an event-level demonstration, and production needs a contact-level suppression list and provider reconciliation.
 
 ## Import into n8n
 
