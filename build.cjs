@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const planner = fs.readFileSync(path.join(__dirname,'planner.cjs'),'utf8').split('module.exports')[0];
+const planner = fs.readFileSync(path.join(__dirname,'planner.cjs'),'utf8').replace(/\r\n/g,'\n').split('module.exports')[0];
 const sample = {
   now:'2026-12-28T12:00:00Z',
   slots:['2026-12-29T14:00:00Z','2026-12-29T15:00:00Z'],
