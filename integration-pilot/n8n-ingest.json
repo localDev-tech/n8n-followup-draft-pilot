@@ -1,0 +1,46 @@
+{
+  "name": "Local follow-up pilot - synthetic intake",
+  "active": false,
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "sample",
+      "name": "Synthetic event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "parameters": {
+        "jsCode": "return [{json:{id:'demo-call-1',source:'missed_call',consent:true,qualified:true}}];"
+      }
+    },
+    {
+      "id": "ingest",
+      "name": "Submit for review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {"main": [[{"node": "Synthetic event", "type": "main", "index": 0}]]},
+    "Synthetic event": {"main": [[{"node": "Submit for review", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}
