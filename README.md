@@ -28,4 +28,3 @@ Import `workflow.json` into n8n and run the manual trigger. The final node produ
 The planner checks duplicate IDs within one batch and avoids proposing the same instant twice in that batch. A production implementation needs durable idempotency, verified contact consent, real calendar availability and atomic booking, timezone handling, credentials, monitoring and an approved outbound messaging policy. A human must review every draft.
 
 The generated code and workflow structure are tested locally. The workflow has not been executed in an n8n instance as part of this check.
-
