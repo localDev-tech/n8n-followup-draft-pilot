@@ -18,6 +18,19 @@
 <section class="panel"><h2>Activity log</h2><pre id="log" aria-live="polite">Ready. No events processed.</pre></section>
 </div>
 <section class="panel"><h2>What a pilot includes</h2><p>One agreed intake format, a local review queue, duplicate checks, workflow export and setup notes. Live messaging, CRM connections and hosting are scoped separately.</p><p class="muted">The interactive example is a browser simulation. The source repository contains the tested local Python and n8n implementation.</p><a href="https://github.com/localDev-tech/n8n-followup-draft-pilot/tree/main/integration-pilot">View implementation and tests</a></section>
+<section class="panel"><h2>Sandbox pilot · proposed $200 USD</h2>
+<p>One missed-call or form intake workflow, with an editable n8n export, fictional sample events, a review queue, duplicate checks, opt-out cancellation and setup notes.</p>
+<p class="muted">Proposed turnaround is two business days after scope is agreed. Live CRM, calendar, messaging, AI qualification and hosting require a separate scope. No provider fees are included.</p>
+<p><a href="https://github.com/localDev-tech/n8n-followup-draft-pilot/blob/main/integration-pilot/n8n-ingest.json">Inspect the n8n export</a></p>
+</section>
+<section class="panel"><h2>Prepare an inquiry</h2><p class="muted">Choose a starting point to draft a public inquiry. Keep customer data, credentials and private links out of it.</p>
+<label for="source">Intake source</label>
+<select id="source" style="font:inherit;padding:9px;border-radius:8px;max-width:100%"><option>Missed call</option><option>Web form</option><option>Both</option></select>
+<label for="systems">Tools involved</label>
+<input id="systems" maxlength="100" placeholder="e.g. n8n and a spreadsheet" style="font:inherit;padding:9px;border-radius:8px;max-width:100%">
+<p id="inquiry-preview" class="muted" aria-live="polite"></p>
+<div class="actions"><button id="copy-inquiry">Copy draft</button><a class="cta" href="https://github.com/localDev-tech/lead-intake-pilot/issues/new?template=pilot-inquiry.yml">Open public inquiry form</a></div>
+<p class="muted" id="copy-status" role="status">Nothing is submitted until you complete the GitHub form.</p></section>
 <footer class="muted">The inquiry link opens a public GitHub issue. Use fictional examples and omit private information.</footer>
 </main>
 <script>
@@ -31,5 +44,10 @@ $('fail').onclick=()=>{if(event?.state!=='approved')return;event.state='delivery
 $('retry').onclick=()=>{if(!event||!['approved','delivery failed','delivered'].includes(event.state))return;if(event.state==='delivered'){note('Already delivered. No duplicate delivery.');return;}event.state='delivered';note('Simulated delivery succeeded.');render();};
 $('cancel').onclick=()=>{if(!event||!['awaiting review','approved','delivery failed'].includes(event.state))return;event.state='cancelled';event.consent=false;note('Opt-out received. Pending delivery cancelled and local slot released.');render();};
 $('reset').onclick=()=>{event=null;history=[];note('Reset complete.');render();};render();
+function inquiry(){return 'Intake: '+$('source').value+'\nTools: '+($('systems').value.trim()||'To be discussed')+'\nDesired outcome: review incoming requests before follow-up.';}
+function previewInquiry(){$('inquiry-preview').textContent=inquiry();$('inquiry-preview').style.whiteSpace='pre-line';}
+$('source').onchange=previewInquiry;$('systems').oninput=previewInquiry;
+$('copy-inquiry').onclick=async()=>{try{await navigator.clipboard.writeText(inquiry());$('copy-status').textContent='Draft copied. Paste it into the public form.';}catch{$('copy-status').textContent='Copy is unavailable in this browser. Select and copy the preview above.';}};
+previewInquiry();
 </script>
 </body></html>
