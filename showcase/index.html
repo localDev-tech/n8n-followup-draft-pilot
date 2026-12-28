@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow-up Workflow Pilot</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Explore a synthetic lead intake, human review and follow-up workflow pilot.">
+<style>
+:root{color-scheme:dark;--bg:#101725;--panel:#192437;--line:#34445c;--text:#edf3ff;--muted:#aabbd1;--accent:#83e6c5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:36px 22px 70px}header{padding:28px 0 35px}.tag{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.75rem}h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.05;letter-spacing:-.05em;margin:14px 0}h2{margin:0 0 12px;font-size:1.35rem}p{margin:8px 0 16px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}button,a.cta{border:1px solid var(--line);border-radius:10px;background:#24334a;color:var(--text);padding:11px 15px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block}button:hover,a.cta:hover{border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}.primary,a.cta{background:var(--accent);color:#10251e;border-color:var(--accent)}.actions{display:flex;gap:9px;flex-wrap:wrap}.row{padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}label{display:block;margin:10px 0}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:.8rem;color:var(--accent)}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font: .9rem/1.6 ui-monospace,monospace;color:var(--muted)}a{color:var(--accent)}footer{margin-top:24px}button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}@media(max-width:720px){.grid{grid-template-columns:1fr}main{padding:16px 15px 40px}.panel{padding:17px}}
+</style>
+</head>
+<body><main>
+<header><div class="tag">Workflow pilot · Interactive example</div><h1>Turn incoming requests into reviewable follow-ups.</h1><p class="muted">Explore a fictional missed-call intake, duplicate handling, human approval and simulated delivery. Everything runs in this browser.</p><a class="cta" href="https://github.com/localDev-tech/lead-intake-pilot/issues/new?template=pilot-inquiry.yml">Discuss a pilot</a></header>
+<div class="grid">
+<section class="panel"><h2>1. Intake</h2><p class="muted">Add the same synthetic event twice to see duplicate protection.</p><div class="actions"><button class="primary" id="intake">Receive sample event</button><button id="unconsented">Receive without consent</button></div><div class="row"><span class="muted">Current event</span><div id="event">No event yet</div></div></section>
+<section class="panel"><h2>2. Human review</h2><p class="muted">Approval is available only for a consented, qualified sample with a free simulated slot.</p><div class="actions"><button id="approve" disabled>Approve sample</button></div><div class="row" id="review">Waiting for intake</div></section>
+<section class="panel"><h2>3. Delivery simulation</h2><p class="muted">Simulate a failed delivery and retry. No message is sent.</p><div class="actions"><button id="fail" disabled>Simulate failure</button><button id="retry" disabled>Simulate success</button><button id="reset">Reset</button></div></section>
+<section class="panel"><h2>Activity log</h2><pre id="log" aria-live="polite">Ready. No events processed.</pre></section>
+</div>
+<section class="panel"><h2>What a pilot includes</h2><p>One agreed intake format, a local review queue, duplicate checks, workflow export and setup notes. Live messaging, CRM connections and hosting are scoped separately.</p><p class="muted">The interactive example is a browser simulation. The source repository contains the tested local Python and n8n implementation.</p><a href="https://github.com/localDev-tech/n8n-followup-draft-pilot/tree/main/integration-pilot">View implementation and tests</a></section>
+<footer class="muted">The inquiry link opens a public GitHub issue. Use fictional examples and omit private information.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let event=null,history=[];
+function note(s){history.unshift(s);$('log').textContent=history.join('\n');}
+function render(){const state=event?.state;$('event').textContent=event?`${event.id} · ${event.consent?'consent given':'no consent'}`:'No event yet';$('review').textContent=state?`Status: ${state}`:'Waiting for intake';$('approve').disabled=state!=='awaiting review';$('fail').disabled=state!=='approved';$('retry').disabled=!['approved','delivery failed','delivered'].includes(state);}
+function receive(consent){let id=consent?'sample-call-1':'sample-call-2';if(event){if(event.id===id){note('Duplicate event ignored.');return;}note('Reset before loading a different sample.');return;}event={id,consent,state:consent?'awaiting review':'not eligible'};note(consent?'Sample received for review.':'Sample received without consent.');render();}
+$('intake').onclick=()=>receive(true);$('unconsented').onclick=()=>receive(false);
+$('approve').onclick=()=>{if(event?.state!=='awaiting review')return;event.state='approved';note('Reviewer approved. Local slot reserved.');render();};
+$('fail').onclick=()=>{if(event?.state!=='approved')return;event.state='delivery failed';note('Simulated delivery failed. Retry available.');render();};
+$('retry').onclick=()=>{if(!event||!['approved','delivery failed','delivered'].includes(event.state))return;if(event.state==='delivered'){note('Already delivered. No duplicate delivery.');return;}event.state='delivered';note('Simulated delivery succeeded.');render();};
+$('reset').onclick=()=>{event=null;history=[];note('Reset complete.');render();};render();
+</script>
+</body></html>
+
