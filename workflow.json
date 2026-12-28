@@ -1,0 +1,70 @@
+{
+  "name": "Missed-call and form follow-up draft pilot",
+  "active": false,
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "sample",
+      "name": "Synthetic inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{\"now\":\"2026-12-28T12:00:00Z\",\"slots\":[\"2026-12-29T14:00:00Z\",\"2026-12-29T15:00:00Z\"],\"events\":[{\"id\":\"call-1\",\"source\":\"missed_call\",\"contact\":\"sample@example.com\",\"budget\":2000},{\"id\":\"call-1\",\"source\":\"missed_call\",\"contact\":\"sample@example.com\",\"budget\":2000},{\"id\":\"form-1\",\"source\":\"form\",\"contact\":\"form@example.com\",\"budget\":500},{\"id\":\"form-2\",\"source\":\"form\",\"contact\":\"second@example.com\",\"budget\":1500}]}}];"
+      }
+    },
+    {
+      "id": "plan",
+      "name": "Plan review drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Pure draft planning. No messages, calendar writes or external API calls.\nfunction planBatch(events, slots, now) {\n  if (!Array.isArray(events) || !Array.isArray(slots) || !Number.isFinite(Date.parse(now))) {\n    throw new Error('Events, slots and a valid current time are required');\n  }\n  const seen = new Map(), reserved = new Set(), results = [];\n  const available = [...new Set(slots.map(s=>Date.parse(s)).filter(t=>Number.isFinite(t) &&\n    t>Date.parse(now)))].sort((a,b)=>a-b).map(t=>new Date(t).toISOString());\n  for (const event of events) {\n    if (!event || typeof event.id !== 'string' || !event.id.trim() ||\n        !['missed_call','form'].includes(event.source) ||\n        typeof event.contact !== 'string' || !event.contact.trim() ||\n        typeof event.budget !== 'number' || !Number.isFinite(event.budget) || event.budget < 0) {\n      results.push({status:'invalid', review_required:true}); continue;\n    }\n    const key = event.id.trim();\n    const fingerprint = JSON.stringify([event.source,event.contact.trim(),event.budget]);\n    if (seen.has(key)) {\n      results.push({id:key,status:seen.get(key)===fingerprint?'duplicate':'conflict',review_required:true});\n      continue;\n    }\n    seen.set(key,fingerprint);\n    const qualified = event.budget >= 1000;\n    const slot = qualified ? available.find(s=>!reserved.has(s)) : null;\n    if (slot) reserved.add(slot);\n    results.push({id:key,status:'draft',priority:qualified?'qualified':'needs_review',\n      proposed_slot:slot||null,review_required:true,\n      follow_up:qualified?'Thanks for your enquiry. We can discuss the next steps at the proposed time.':\n        'Thanks for your enquiry. Could you share a little more about your requirements?'});\n  }\n  return results;\n}\n\n\nconst input = $input.first().json;\nreturn planBatch(input.events,input.slots,input.now).map(json=>({json}));"
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Synthetic inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic inputs": {
+      "main": [
+        [
+          {
+            "node": "Plan review drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
