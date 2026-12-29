@@ -10,7 +10,7 @@
 </style>
 </head>
 <body><main>
-<header><div class="tag">Workflow pilot · Interactive example</div><h1>Turn incoming requests into reviewable follow-ups.</h1><p class="muted">Explore a fictional missed-call intake, duplicate handling, human approval and simulated delivery. Everything runs in this browser.</p><a class="cta" href="https://github.com/localDev-tech/lead-intake-pilot/issues/new?template=pilot-inquiry.yml">Discuss a pilot</a></header>
+<header><div class="tag">Workflow pilot · Interactive example</div><h1>Turn incoming requests into reviewable follow-ups.</h1><p class="muted">Explore a fictional missed-call intake, duplicate handling, human approval and simulated delivery. Everything runs in this browser.</p><a class="cta" href="https://github.com/localDev-tech/n8n-followup-draft-pilot/issues/new?template=pilot-inquiry.yml">Discuss a pilot</a></header>
 <div class="grid">
 <section class="panel"><h2>1. Intake</h2><p class="muted">Add the same synthetic event twice to see duplicate protection.</p><div class="actions"><button class="primary" id="intake">Receive sample event</button><button id="unconsented">Receive without consent</button></div><div class="row"><span class="muted">Current event</span><div id="event">No event yet</div></div></section>
 <section class="panel"><h2>2. Human review</h2><p class="muted">Approval is available only for a consented, qualified sample with a free simulated slot.</p><div class="actions"><button id="approve" disabled>Approve sample</button></div><div class="row" id="review">Waiting for intake</div></section>
@@ -29,7 +29,7 @@
 <label for="systems">Tools involved</label>
 <input id="systems" maxlength="100" placeholder="e.g. n8n and a spreadsheet" style="font:inherit;padding:9px;border-radius:8px;max-width:100%">
 <p id="inquiry-preview" class="muted" aria-live="polite"></p>
-<div class="actions"><button id="copy-inquiry">Copy draft</button><a class="cta" href="https://github.com/localDev-tech/lead-intake-pilot/issues/new?template=pilot-inquiry.yml">Open public inquiry form</a></div>
+<div class="actions"><button id="copy-inquiry">Copy draft</button><a class="cta" href="https://github.com/localDev-tech/n8n-followup-draft-pilot/issues/new?template=pilot-inquiry.yml">Open public inquiry form</a></div>
 <p class="muted" id="copy-status" role="status">Nothing is submitted until you complete the GitHub form.</p></section>
 <footer class="muted">The inquiry link opens a public GitHub issue. Use fictional examples and omit private information.</footer>
 </main>

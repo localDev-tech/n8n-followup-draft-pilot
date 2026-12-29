@@ -1,0 +1,32 @@
+name: Workflow pilot inquiry
+description: Discuss a synthetic workflow pilot. Do not include private data.
+title: "[Pilot inquiry] "
+body:
+  - type: markdown
+    attributes:
+      value: "This issue is public. Please omit credentials, customer information and private business details."
+  - type: dropdown
+    id: intake
+    attributes:
+      label: Intake source
+      options:
+        - Missed call
+        - Web form
+        - Both
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: systems
+    attributes:
+      label: Tools involved
+      description: List tool names only, such as n8n, a spreadsheet or a CRM.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Desired outcome
+      description: Describe the workflow with fictional examples. A maintainer can discuss details through an agreed private channel later.
+    validations:
+      required: true
