@@ -31,12 +31,15 @@ All routes accept JSON via POST with an Authorization Bearer header.
 | --- | --- | --- |
 | /events | service | `{"id":"call-1","source":"missed_call","consent":true,"qualified":true}` |
 | /slots | service | `{"at":"2099-01-01T14:00:00Z"}` |
+| /availability-preview | service | `{"date":"2099-01-01","start":"09:00","end":"12:00","timezone":"America/New_York","minutes":30}` |
 | /review | reviewer | `{}` |
 | /approve | reviewer | `{"id":"call-1"}` |
 | /simulate-delivery | service | `{"id":"call-1","fail":true}` |
 | /cancel | service | `{"id":"call-1","reason":"opt_out"}` |
 
 After a simulated failure, repeat /simulate-delivery without fail to simulate success. Repeating a successful delivery returns the existing result. Approval requires consent, qualification and a free future slot. A repeated event ID with changed source, consent or qualification is rejected.
+
+The availability preview returns future proposed slots for one local working window. It skips ambiguous and nonexistent daylight-saving times and slots spanning an offset change. It does not reserve or insert slots. Review the proposals and use /slots to add approved starts to the local demonstration. Windows installations without an IANA timezone database may need the Python `tzdata` package.
 
 The service can cancel an event on a reply or opt-out before simulated delivery. Cancellation releases its local slot and prevents subsequent delivery. If delivery has already completed, cancellation reports that outcome. The transaction serializes cancellation and simulated delivery. This is an event-level demonstration, and production needs a contact-level suppression list and provider reconciliation.
 

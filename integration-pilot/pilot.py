@@ -9,6 +9,7 @@ import os
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from availability import preview
 
 
 def instant(value):
@@ -185,6 +186,9 @@ def make_server(store, port, token, approval_token):
                     result = store.ingest(data)
                 elif self.path == "/slots":
                     result = store.add_slot(data.get("at"))
+                elif self.path == "/availability-preview":
+                    result = {"slots": preview(data.get("date"), data.get("start"), data.get("end"),
+                                               data.get("timezone"), data.get("minutes"))}
                 elif self.path == "/approve":
                     result = store.approve(data.get("id"))
                 elif self.path == "/review":

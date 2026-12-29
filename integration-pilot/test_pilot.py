@@ -125,6 +125,12 @@ class PilotTests(unittest.TestCase):
                 return json.load(response)
         try:
             post("/events", event(), service)
+            window = {"date": "2099-01-01", "start": "09:00", "end": "10:00",
+                      "timezone": "America/New_York", "minutes": 30}
+            self.assertEqual(len(post("/availability-preview", window, service)["slots"]), 2)
+            with self.assertRaises(HTTPError) as preview_error:
+                post("/availability-preview", window, reviewer)
+            self.assertEqual(preview_error.exception.code, 401)
             post("/slots", {"at": future()}, service)
             with self.assertRaises(HTTPError) as error:
                 post("/approve", {"id": "call-1"}, service)
