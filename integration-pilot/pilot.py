@@ -94,22 +94,29 @@ class Store:
                        (key, fingerprint, source, consent, qualified, status))
             return {"id": key, "status": status, "duplicate": False}
 
-    def approve(self, key):
+    def approve(self, key, at=None):
         if not isinstance(key, str) or not key.strip() or len(key) > 128:
             raise ValueError("A valid event id is required")
+        requested = instant(at) if at is not None else None
         with self.transaction() as db:
             event = db.execute("SELECT * FROM events WHERE id=?", (key,)).fetchone()
             if not event:
                 raise ValueError("Unknown event")
             existing = db.execute("SELECT slot,status FROM outbox WHERE event_id=?", (key,)).fetchone()
             if existing:
+                if requested and existing["slot"] != requested:
+                    raise ValueError("Event already has a different slot")
                 return {"id": key, **dict(existing)}
             if event["status"] == "cancelled":
                 raise ValueError("Cancelled events cannot be approved")
             if not event["consent"] or not event["qualified"]:
                 raise ValueError("Consent and qualification required")
-            slot = db.execute("SELECT at FROM slots WHERE event_id IS NULL AND at>? ORDER BY at LIMIT 1",
-                              (now().isoformat(),)).fetchone()
+            if requested:
+                slot = db.execute("SELECT at FROM slots WHERE event_id IS NULL AND at>? AND at=?",
+                                  (now().isoformat(), requested)).fetchone()
+            else:
+                slot = db.execute("SELECT at FROM slots WHERE event_id IS NULL AND at>? ORDER BY at LIMIT 1",
+                                  (now().isoformat(),)).fetchone()
             if not slot:
                 raise ValueError("No future slots available")
             db.execute("UPDATE slots SET event_id=? WHERE at=?", (key, slot["at"]))
@@ -190,7 +197,7 @@ def make_server(store, port, token, approval_token):
                     result = {"slots": preview(data.get("date"), data.get("start"), data.get("end"),
                                                data.get("timezone"), data.get("minutes"))}
                 elif self.path == "/approve":
-                    result = store.approve(data.get("id"))
+                    result = store.approve(data.get("id"), data.get("at"))
                 elif self.path == "/review":
                     result = {"events": store.review_queue()}
                 elif self.path == "/simulate-delivery":

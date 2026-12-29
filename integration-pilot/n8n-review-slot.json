@@ -1,0 +1,17 @@
+{
+  "name": "Local follow-up pilot - manually approve a selected slot",
+  "active": false,
+  "nodes": [
+    {"id":"manual-review","name":"Manual approval test","type":"n8n-nodes-base.manualTrigger","typeVersion":1,"position":[0,0],"parameters":{}},
+    {"id":"selected-slot","name":"Reviewed synthetic selection","type":"n8n-nodes-base.code","typeVersion":2,"position":[220,0],
+     "parameters":{"jsCode":"return [{json:{id:'demo-call-1',at:'2099-01-01T15:00:00Z'}}];"}},
+    {"id":"approve-slot","name":"Approve local slot","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"position":[440,0],
+     "parameters":{"method":"POST","url":"http://127.0.0.1:8765/approve","authentication":"genericCredentialType",
+       "genericAuthType":"httpHeaderAuth","sendBody":true,"specifyBody":"json","jsonBody":"={{ $json }}","options":{}}}
+  ],
+  "connections": {
+    "Manual approval test":{"main":[[{"node":"Reviewed synthetic selection","type":"main","index":0}]]},
+    "Reviewed synthetic selection":{"main":[[{"node":"Approve local slot","type":"main","index":0}]]}
+  },
+  "settings":{"executionOrder":"v1"}
+}
